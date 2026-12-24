@@ -1,0 +1,4 @@
+# Text uses MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
+
+# Sent to each player on join. Leave empty to disable. <player> is the player's name.
+join-message: "<green>Bienvenido, <player>."

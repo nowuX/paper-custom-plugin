@@ -1,0 +1,10 @@
+name: CustomPlugin
+version: "${version}"
+main: dev.customplugin.CustomPlugin
+description: Paper plugin template
+api-version: "26.3"
+
+permissions:
+  customplugin.admin:
+    description: Use /customplugin
+    default: op
