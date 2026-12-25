@@ -29,6 +29,10 @@ public final class SurvivalReturn implements Listener {
         player.teleportAsync(lastLocation(player));
     }
 
+    public boolean hasLocation(Player player) {
+        return player.getPersistentDataContainer().has(key);
+    }
+
     public void remember(Player player) {
         if (!player.isDead()) {
             remember(player, player.getLocation());

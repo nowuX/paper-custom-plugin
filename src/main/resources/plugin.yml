@@ -3,7 +3,7 @@ version: "${version}"
 main: dev.customplugin.CustomPlugin
 description: Registration limbo, premium login and lobby
 api-version: "26.3"
-softdepend: [Multiverse-Core, floodgate]
+softdepend: [Multiverse-Core, floodgate, LuckPerms, TAB]
 
 permissions:
   customplugin.admin:

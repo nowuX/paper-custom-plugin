@@ -16,6 +16,7 @@ repositories {
 dependencies {
     // Server internals are only used by PremiumGate.
     paperweight.paperDevBundle("26.3.build.278-stable")
+    compileOnly("net.luckperms:api:5.5")
     compileOnly("org.geysermc.floodgate:api:2.2.4-SNAPSHOT") { isTransitive = false }
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))

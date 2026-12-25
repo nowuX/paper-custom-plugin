@@ -1,0 +1,118 @@
+package dev.customplugin.display;
+
+import dev.customplugin.CustomPlugin;
+import dev.customplugin.auth.AuthService;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.List;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Score;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+
+/** The player list: header, footer, ranks and ping. Ranks also appear above each player's head. */
+public final class TabList implements Listener {
+
+    private static final int UPDATE_TICKS = 20;
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final CustomPlugin plugin;
+    private final AuthService auth;
+    private final Ranks ranks;
+    /** Shared by everyone and never saved, unlike the main scoreboard. */
+    private final Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
+    private final Objective ping;
+
+    public TabList(CustomPlugin plugin, AuthService auth, Ranks ranks) {
+        this.plugin = plugin;
+        this.auth = auth;
+        this.ranks = ranks;
+        ping = scoreboard.registerNewObjective("ping", Criteria.DUMMY, Component.text("Ping"));
+        ping.setDisplaySlot(DisplaySlot.PLAYER_LIST);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::update, UPDATE_TICKS, UPDATE_TICKS);
+    }
+
+    @EventHandler
+    void onJoin(PlayerJoinEvent event) {
+        event.getPlayer().setScoreboard(scoreboard);
+        update();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    void onQuit(PlayerQuitEvent event) {
+        String name = event.getPlayer().getName();
+        scoreboard.resetScores(name);
+        Team team = scoreboard.getTeam(name);
+        if (team != null) {
+            team.unregister();
+        }
+    }
+
+    private void update() {
+        // Players in the limbo are hidden from the list, so they do not count either.
+        List<? extends Player> online = Bukkit.getOnlinePlayers().stream().filter(auth::isAuthenticated).toList();
+        List<String> staffGroups = plugin.getConfig().getStringList("tab-list.staff-groups");
+        long staff = online.stream().filter(player -> staffGroups.contains(ranks.group(player))).count();
+        LocalDateTime now = LocalDateTime.now();
+        TagResolver shared = TagResolver.resolver(
+            Placeholder.unparsed("online", String.valueOf(online.size())),
+            Placeholder.unparsed("staff", String.valueOf(staff)),
+            Placeholder.unparsed("time", TIME.format(now)),
+            Placeholder.unparsed("date", DATE.format(now)));
+        String header = lines("tab-list.header");
+        String footer = lines("tab-list.footer");
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            TagResolver tags = TagResolver.resolver(shared, Placeholder.unparsed("player", player.getName()),
+                Placeholder.unparsed("ping", String.valueOf(player.getPing())));
+            player.sendPlayerListHeaderAndFooter(MiniMessage.miniMessage().deserialize(header, tags),
+                MiniMessage.miniMessage().deserialize(footer, tags));
+        }
+        updateEntries(online);
+    }
+
+    private String lines(String path) {
+        return String.join("<reset><newline>", plugin.getConfig().getStringList(path));
+    }
+
+    private void updateEntries(Collection<? extends Player> players) {
+        for (Player player : players) {
+            Component prefix = ranks.prefix(player);
+            Team team = scoreboard.getTeam(player.getName());
+            if (team == null) {
+                team = scoreboard.registerNewTeam(player.getName());
+                team.addEntry(player.getName());
+            }
+            if (!team.prefix().equals(prefix)) {
+                // The client uses the team prefix both in the list and above the head.
+                team.prefix(prefix);
+            }
+            int weight = ranks.weight(player);
+            if (player.getPlayerListOrder() != weight) {
+                player.setPlayerListOrder(weight);
+            }
+            Score score = ping.getScore(player.getName());
+            int value = player.getPing();
+            if (!score.isScoreSet() || score.getScore() != value) {
+                score.setScore(value);
+                score.numberFormat(NumberFormat.fixed(Component.text("Ping: " + value, NamedTextColor.GRAY)));
+            }
+        }
+    }
+}

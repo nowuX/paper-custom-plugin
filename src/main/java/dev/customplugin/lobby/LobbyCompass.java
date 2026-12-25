@@ -58,7 +58,7 @@ public final class LobbyCompass implements Listener {
     }
 
     private void give(PlayerInventory inventory) {
-        int slot = Math.clamp(plugin.getConfig().getInt("compass.slot", 8), 0, 8);
+        int slot = Math.clamp(plugin.getConfig().getInt("compass.slot", 0), 0, 8);
         ItemStack compass = GameMenu.icon(Material.COMPASS, plugin.getConfig().getString("compass.name", ""),
             plugin.getConfig().getStringList("compass.lore"));
         compass.editPersistentDataContainer(data -> data.set(key, PersistentDataType.BOOLEAN, true));

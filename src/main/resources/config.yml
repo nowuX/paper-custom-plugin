@@ -4,6 +4,29 @@
 # Sent to each player on join. Leave empty to disable. <player> is the player's name.
 join-message: "<green>Bienvenido, <player>."
 
+# Tags: <rank> (with its own space after it) <player> <message>. Leave empty for the vanilla format.
+chat-format: "<rank><player><gray>: <white><message>"
+
+# The list shown while holding Tab. Ranks come from LuckPerms.
+# Tags: <player> <ping> <online> <staff> <time> <date>
+tab-list:
+  # LuckPerms groups counted by <staff>.
+  staff-groups: [admin]
+  header:
+    - "<gradient:#FFFFFF:#FFFF00><st>                                                </st></gradient>"
+    - "<dark_aqua><bold>RicardoOnlyMaths"
+    - "<gray><bold>» Bienvenido <dark_aqua><player></dark_aqua>! «"
+    - "<gray>Jugadores en línea: <white><online>"
+    - "<gold>Administradores en línea: <yellow><staff>"
+    - ""
+  footer:
+    - ""
+    - "<gray>Hora <aqua><time></aqua>  Fecha <aqua><date>"
+    - "<dark_green>Ping: <ping>"
+    - ""
+    - "<gray>Servidor de discord: https://discord.gg/xPkjdGNhkh"
+    - "<gradient:#FFFFFF:#FFFF00><st>                                                </st></gradient>"
+
 worlds:
   # Where players wait until they log in. Created as an empty world if it does not exist.
   limbo: limbo
@@ -15,9 +38,13 @@ auth:
   timeout-seconds: 60
   min-password-length: 6
 
+lobby:
+  # How long a player must stand still after /lobby. 0 teleports at once.
+  wait-seconds: 5
+
 compass:
   # Hotbar slot, 0 to 8.
-  slot: 8
+  slot: 0
   name: "<aqua><bold>Selector de modalidades"
   lore:
     - "<gray>Clic derecho para abrir el menú"
