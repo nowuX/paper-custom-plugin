@@ -1,10 +1,15 @@
 package dev.customplugin.lobby;
 
 import dev.customplugin.CustomPlugin;
+import java.nio.file.Files;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.GameMode;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -15,6 +20,10 @@ import org.bukkit.generator.WorldInfo;
 
 /** Finds the limbo, lobby and survival worlds named in config.yml. */
 public final class Worlds {
+
+    /** The two groups of worlds. Each has its own rules and inventories. */
+    static final String LOBBY = "lobby";
+    static final String SURVIVAL = "survival";
 
     private static final int PLATFORM_Y = 64;
 
@@ -36,8 +45,61 @@ public final class Worlds {
             return;
         }
         World world = WorldCreator.ofKey(new NamespacedKey(plugin, limbo))
-            .generator(new VoidGenerator()).generateStructures(false).createWorld();
+            .generator(new VoidGenerator(Material.BARRIER, 1)).generateStructures(false).createWorld();
         Objects.requireNonNull(world, "Cannot create the limbo world");
+    }
+
+    /** Loads the lobby, which the server does not do by itself. If there is none, builds a small platform. */
+    public void loadLobby() {
+        if (find(lobby) != null) {
+            return;
+        }
+        NamespacedKey key = NamespacedKey.minecraft(lobby);
+        boolean exists = Files.isDirectory(Bukkit.getWorlds().getFirst().getWorldPath()
+            .resolveSibling(lobby));
+        World world = WorldCreator.ofKey(key).generator(new VoidGenerator(Material.QUARTZ_BLOCK, 16))
+            .generateStructures(false).createWorld();
+        Objects.requireNonNull(world, "Cannot load the lobby world");
+        if (!exists) {
+            world.setTime(6000);
+            world.setGameRule(GameRules.ADVANCE_TIME, false);
+            world.setGameRule(GameRules.ADVANCE_WEATHER, false);
+        }
+    }
+
+    public void applyRules() {
+        for (World world : Bukkit.getWorlds()) {
+            if (isLobby(world) || isSurvival(world)) {
+                world.setDifficulty(rule(world, "difficulty", Difficulty.class));
+                world.setGameRule(GameRules.PVP, plugin.getConfig().getBoolean(rulePath(world, "pvp")));
+            }
+        }
+    }
+
+    public GameMode gameMode(World world) {
+        return rule(world, "game-mode", GameMode.class);
+    }
+
+    /** Falls back to the config.yml inside the jar, so files written by older versions keep working. */
+    private <T extends Enum<T>> T rule(World world, String name, Class<T> type) {
+        String path = rulePath(world, name);
+        String value = plugin.getConfig().getString(path);
+        try {
+            return Enum.valueOf(type, value.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            String standard = plugin.getConfig().getDefaults().getString(path);
+            plugin.getSLF4JLogger().warn("'{}' is not valid for {}, using {}", value, path, standard);
+            return Enum.valueOf(type, standard.toUpperCase(Locale.ROOT));
+        }
+    }
+
+    private String rulePath(World world, String name) {
+        return "worlds.rules." + group(world) + "." + name;
+    }
+
+    /** The limbo, and any world not listed as survival, counts as lobby so nobody carries survival items there. */
+    String group(World world) {
+        return isSurvival(world) ? SURVIVAL : LOBBY;
     }
 
     public World limbo() {
@@ -80,19 +142,27 @@ public final class Worlds {
         return world.getKey().value().equals(name) || world.getName().equals(name);
     }
 
-    /** Empty except for one invisible block to stand on. */
+    /** Empty except for a square floor, at most one chunk wide. */
     private static final class VoidGenerator extends ChunkGenerator {
+
+        private final Material floor;
+        private final int size;
+
+        private VoidGenerator(Material floor, int size) {
+            this.floor = floor;
+            this.size = size;
+        }
 
         @Override
         public void generateSurface(WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData chunk) {
             if (chunkX == 0 && chunkZ == 0) {
-                chunk.setBlock(0, PLATFORM_Y, 0, Material.BARRIER);
+                chunk.setRegion(0, PLATFORM_Y, 0, size, PLATFORM_Y + 1, size, floor);
             }
         }
 
         @Override
         public Location getFixedSpawnLocation(World world, Random random) {
-            return new Location(world, 0.5, PLATFORM_Y + 1, 0.5);
+            return new Location(world, size / 2.0, PLATFORM_Y + 1, size / 2.0);
         }
     }
 }

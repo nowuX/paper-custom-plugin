@@ -1,13 +1,13 @@
 # TODO
 
-- [ ] Essentials
+- [x] Essentials: only `/mute`, `/unmute`, `/invsee`, `/fly` and `/vanish`
 - [x] Skript
 - [x] DeluxeMenus
 - [x] TAB
 - [x] PlaceholderAPI
 - [x] NewLogin
-- [ ] Multiverse-Core
-- [ ] Multiverse-Inventories
+- [x] Multiverse-Core
+- [x] Multiverse-Inventories
 
 ## Join flow
 
@@ -27,6 +27,7 @@ Java, everyone else ─→ limbo: register/login ──┘
 - [x] Menu entry for survival: last survival location, or the world spawn on the first visit
 - [x] `/lobby` with a 5 second wait that moving or taking damage cancels, and `/volver` back to survival
 - [x] Falling off the lobby returns the player to its spawn
+- [x] The plugin loads the lobby, applies the rules of each world, and keeps lobby and survival inventories apart
 
 Constraints: a single Paper server, no proxy, and no changes to the launcher. Premium verification runs inside
 the plugin with Paper internals, isolated in `PremiumGate`. If an update breaks it, premium players use their

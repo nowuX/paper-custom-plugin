@@ -5,6 +5,7 @@ import dev.customplugin.CustomPlugin;
 import dev.customplugin.Text;
 import dev.customplugin.auth.Accounts.Account;
 import dev.customplugin.lobby.Worlds;
+import dev.customplugin.staff.Vanish;
 import io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
@@ -40,6 +41,7 @@ public final class AuthService implements Listener {
     private final CustomPlugin plugin;
     private final Worlds worlds;
     private final Accounts accounts;
+    private final Vanish vanish;
     private final PremiumGate gate;
     private final boolean passwordsNeeded = !Bukkit.getOnlineMode();
 
@@ -74,10 +76,11 @@ public final class AuthService implements Listener {
         }
     }
 
-    public AuthService(CustomPlugin plugin, Worlds worlds, Accounts accounts) {
+    public AuthService(CustomPlugin plugin, Worlds worlds, Accounts accounts, Vanish vanish) {
         this.plugin = plugin;
         this.worlds = worlds;
         this.accounts = accounts;
+        this.vanish = vanish;
         gate = new PremiumGate(this::mustVerifyWithMojang, plugin.getSLF4JLogger());
     }
 
@@ -190,20 +193,12 @@ public final class AuthService implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        for (Player other : Bukkit.getOnlinePlayers()) {
-            if (other != player && !isAuthenticated(other)) {
-                player.hidePlayer(plugin, other);
-            }
-        }
         if (verified.remove(player.getUniqueId())) {
             authenticated.add(player.getUniqueId());
-            return;
         }
-        for (Player other : Bukkit.getOnlinePlayers()) {
-            if (other != player) {
-                other.hidePlayer(plugin, player);
-                player.hidePlayer(plugin, other);
-            }
+        refreshVisibility(player);
+        if (isAuthenticated(player)) {
+            return;
         }
         prompt(player);
         long timeout = Math.max(10, plugin.getConfig().getInt("auth.timeout-seconds", 60)) * 20L;
@@ -212,6 +207,24 @@ public final class AuthService implements Listener {
                 player.kick(Text.of("<red>Se acabó el tiempo para iniciar sesión."));
             }
         }, null, timeout);
+    }
+
+    /** Players in the limbo neither see nor are seen. Vanished players are hidden from those who cannot vanish. */
+    public void refreshVisibility(Player player) {
+        for (Player other : Bukkit.getOnlinePlayers()) {
+            if (other != player) {
+                showOrHide(player, other);
+                showOrHide(other, player);
+            }
+        }
+    }
+
+    private void showOrHide(Player viewer, Player player) {
+        if (isAuthenticated(viewer) && isAuthenticated(player) && !vanish.hides(player, viewer)) {
+            viewer.showPlayer(plugin, player);
+        } else {
+            viewer.hidePlayer(plugin, player);
+        }
     }
 
     /** Tells a player in the limbo what to do next. */
@@ -323,12 +336,7 @@ public final class AuthService implements Listener {
 
     private void enterLobby(Player player) {
         authenticated.add(player.getUniqueId());
-        for (Player other : Bukkit.getOnlinePlayers()) {
-            if (other != player && isAuthenticated(other)) {
-                other.showPlayer(plugin, player);
-                player.showPlayer(plugin, other);
-            }
-        }
+        refreshVisibility(player);
         player.sendMessage(Text.of("<green>Sesión iniciada."));
         player.teleportAsync(worlds.lobbySpawn());
     }

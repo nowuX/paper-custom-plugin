@@ -2,6 +2,8 @@ package dev.customplugin.display;
 
 import dev.customplugin.CustomPlugin;
 import dev.customplugin.auth.AuthService;
+import dev.customplugin.lobby.Worlds;
+import dev.customplugin.staff.Vanish;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -26,27 +28,37 @@ import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
-/** The player list: header, footer, ranks and ping. Ranks also appear above each player's head. */
+/** The player list: header, footer, ranks, ping, and health while in survival. Ranks also appear above each player's head. */
 public final class TabList implements Listener {
 
     private static final int UPDATE_TICKS = 20;
+    /** Faster than the rest, so damage shows at once. */
+    private static final int STATUS_TICKS = 5;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final CustomPlugin plugin;
     private final AuthService auth;
+    private final Worlds worlds;
     private final Ranks ranks;
+    private final Vanish vanish;
     /** Shared by everyone and never saved, unlike the main scoreboard. */
     private final Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
-    private final Objective ping;
+    /** The text at the right of each name. */
+    private final Objective status;
 
-    public TabList(CustomPlugin plugin, AuthService auth, Ranks ranks) {
+    public TabList(CustomPlugin plugin, AuthService auth, Worlds worlds, Ranks ranks, Vanish vanish) {
         this.plugin = plugin;
         this.auth = auth;
+        this.worlds = worlds;
         this.ranks = ranks;
-        ping = scoreboard.registerNewObjective("ping", Criteria.DUMMY, Component.text("Ping"));
-        ping.setDisplaySlot(DisplaySlot.PLAYER_LIST);
+        this.vanish = vanish;
+        status = scoreboard.registerNewObjective("ping", Criteria.DUMMY, Component.text("Ping"));
+        status.setDisplaySlot(DisplaySlot.PLAYER_LIST);
         Bukkit.getScheduler().runTaskTimer(plugin, this::update, UPDATE_TICKS, UPDATE_TICKS);
+        Bukkit.getScheduler().runTaskTimer(plugin,
+            () -> Bukkit.getOnlinePlayers().stream().filter(auth::isAuthenticated).forEach(this::updateStatus),
+            STATUS_TICKS, STATUS_TICKS);
     }
 
     @EventHandler
@@ -66,8 +78,9 @@ public final class TabList implements Listener {
     }
 
     private void update() {
-        // Players in the limbo are hidden from the list, so they do not count either.
-        List<? extends Player> online = Bukkit.getOnlinePlayers().stream().filter(auth::isAuthenticated).toList();
+        // Players in the limbo and vanished ones are hidden from the list, so they do not count either.
+        List<? extends Player> listed = Bukkit.getOnlinePlayers().stream().filter(auth::isAuthenticated).toList();
+        List<? extends Player> online = listed.stream().filter(player -> !vanish.isVanished(player)).toList();
         List<String> staffGroups = plugin.getConfig().getStringList("tab-list.staff-groups");
         long staff = online.stream().filter(player -> staffGroups.contains(ranks.group(player))).count();
         LocalDateTime now = LocalDateTime.now();
@@ -84,7 +97,8 @@ public final class TabList implements Listener {
             player.sendPlayerListHeaderAndFooter(MiniMessage.miniMessage().deserialize(header, tags),
                 MiniMessage.miniMessage().deserialize(footer, tags));
         }
-        updateEntries(online);
+        // Those who can vanish still see each other, so everyone keeps an entry.
+        updateEntries(listed);
     }
 
     private String lines(String path) {
@@ -107,12 +121,22 @@ public final class TabList implements Listener {
             if (player.getPlayerListOrder() != weight) {
                 player.setPlayerListOrder(weight);
             }
-            Score score = ping.getScore(player.getName());
-            int value = player.getPing();
-            if (!score.isScoreSet() || score.getScore() != value) {
-                score.setScore(value);
-                score.numberFormat(NumberFormat.fixed(Component.text("Ping: " + value, NamedTextColor.GRAY)));
-            }
+            updateStatus(player);
+        }
+    }
+
+    private void updateStatus(Player player) {
+        Component text = Component.text("Ping: " + player.getPing(), NamedTextColor.GRAY);
+        if (worlds.isSurvival(player.getWorld())) {
+            // Rounded up like the client does, so only a dead player shows 0.
+            int health = (int) Math.ceil(player.getHealth());
+            text = Component.text("❤ " + health + "  ", NamedTextColor.RED).append(text);
+        }
+        NumberFormat format = NumberFormat.fixed(text);
+        Score score = status.getScore(player.getName());
+        if (!score.isScoreSet() || !format.equals(score.numberFormat())) {
+            score.setScore(player.getPing());
+            score.numberFormat(format);
         }
     }
 }

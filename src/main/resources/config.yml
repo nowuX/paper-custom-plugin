@@ -30,9 +30,20 @@ tab-list:
 worlds:
   # Where players wait until they log in. Created as an empty world if it does not exist.
   limbo: limbo
+  # Loaded on startup. If it does not exist, a 16x16 quartz platform is created.
   lobby: lobby
-  # The first one is where new players start.
+  # The first one is where new players start. These worlds share one inventory, separate from the lobby's.
   survival: [overworld, the_nether, the_end]
+  # Applied on startup. The game mode is set when a player joins or moves between the lobby and survival.
+  rules:
+    lobby:
+      game-mode: adventure
+      difficulty: peaceful
+      pvp: false
+    survival:
+      game-mode: survival
+      difficulty: hard
+      pvp: true
 
 auth:
   timeout-seconds: 60

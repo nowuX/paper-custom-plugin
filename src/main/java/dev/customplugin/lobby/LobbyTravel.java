@@ -1,16 +1,13 @@
 package dev.customplugin.lobby;
 
-import com.mojang.brigadier.Command;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.customplugin.CustomPlugin;
 import dev.customplugin.Text;
-import io.papermc.paper.command.brigadier.CommandSourceStack;
+import dev.customplugin.command.PlayerCommands;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -20,6 +17,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
 /** /lobby, /volver, and the rescue of players who fall off the lobby. */
@@ -44,18 +42,8 @@ public final class LobbyTravel implements Listener {
     }
 
     public void register(Commands commands) {
-        commands.register(command("lobby", this::goToLobby), "Vuelve al lobby");
-        commands.register(command("volver", this::goBack), "Vuelve a donde estabas en survival");
-    }
-
-    private static LiteralCommandNode<CommandSourceStack> command(String name, Consumer<Player> action) {
-        return Commands.literal(name)
-            .requires(source -> source.getSender() instanceof Player)
-            .executes(context -> {
-                action.accept((Player) context.getSource().getSender());
-                return Command.SINGLE_SUCCESS;
-            })
-            .build();
+        commands.register(PlayerCommands.simple("lobby", this::goToLobby).build(), "Vuelve al lobby");
+        commands.register(PlayerCommands.simple("volver", this::goBack).build(), "Vuelve a donde estabas en survival");
     }
 
     private void goToLobby(Player player) {
@@ -124,6 +112,14 @@ public final class LobbyTravel implements Listener {
         Departure departure = departures.remove(event.getPlayer().getUniqueId());
         if (departure != null) {
             departure.task().cancel();
+        }
+    }
+
+    /** Without this, a bed in survival would take the player out of the lobby. */
+    @EventHandler
+    void onRespawn(PlayerRespawnEvent event) {
+        if (worlds.isLobby(event.getPlayer().getWorld())) {
+            event.setRespawnLocation(worlds.lobbySpawn());
         }
     }
 

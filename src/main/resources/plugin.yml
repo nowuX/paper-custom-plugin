@@ -9,3 +9,23 @@ permissions:
   customplugin.admin:
     description: Use /customplugin
     default: op
+  customplugin.staff:
+    description: All the staff commands
+    default: op
+    children:
+      customplugin.mute: true
+      customplugin.invsee: true
+      customplugin.fly: true
+      customplugin.vanish: true
+  customplugin.mute:
+    description: Use /mute and /unmute
+    default: op
+  customplugin.invsee:
+    description: Use /invsee
+    default: op
+  customplugin.fly:
+    description: Use /fly
+    default: op
+  customplugin.vanish:
+    description: Use /vanish, and see vanished players
+    default: op
