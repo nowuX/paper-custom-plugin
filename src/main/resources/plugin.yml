@@ -1,8 +1,9 @@
 name: CustomPlugin
 version: "${version}"
 main: dev.customplugin.CustomPlugin
-description: Paper plugin template
+description: Registration limbo, premium login and lobby
 api-version: "26.3"
+softdepend: [Multiverse-Core, floodgate]
 
 permissions:
   customplugin.admin:

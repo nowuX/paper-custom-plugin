@@ -1,4 +1,59 @@
 # Text uses MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
+# Everything except "worlds" applies with /customplugin reload.
 
 # Sent to each player on join. Leave empty to disable. <player> is the player's name.
 join-message: "<green>Bienvenido, <player>."
+
+worlds:
+  # Where players wait until they log in. Created as an empty world if it does not exist.
+  limbo: limbo
+  lobby: lobby
+  # The first one is where new players start.
+  survival: [overworld, the_nether, the_end]
+
+auth:
+  timeout-seconds: 60
+  min-password-length: 6
+
+compass:
+  # Hotbar slot, 0 to 8.
+  slot: 8
+  name: "<aqua><bold>Selector de modalidades"
+  lore:
+    - "<gray>Clic derecho para abrir el menú"
+
+menu:
+  title: "<dark_gray>✦ <gold>SELECTOR DE MODALIDADES <dark_gray>✦"
+  rows: 3
+  items:
+    survival:
+      slot: 11
+      material: GRASS_BLOCK
+      name: "<green><bold>SURVIVAL"
+      lore:
+        - "<gray>Explora un mundo abierto."
+        - "<gray>Construye, sobrevive y"
+        - "<gray>aventúrate con otros jugadores."
+        - ""
+        - "<yellow>¡Haz clic para ingresar!"
+      # "survival" is the only destination for now. Items without one show their message.
+      destination: survival
+    creative:
+      slot: 13
+      material: DIAMOND_BLOCK
+      name: "<aqua><bold>CREATIVE"
+      lore:
+        - "<gray>Construye sin límites."
+        - ""
+        - "<red>Próximamente..."
+      message: "<red>Esta modalidad aún no está disponible."
+    skyblock:
+      slot: 15
+      material: GRASS_BLOCK
+      name: "<light_purple><bold>SKYBLOCK"
+      lore:
+        - "<gray>Comienza en una isla."
+        - "<gray>Desarrolla tu propio imperio."
+        - ""
+        - "<red>Próximamente..."
+      message: "<red>Esta modalidad aún no está disponible."

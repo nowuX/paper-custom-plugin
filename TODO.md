@@ -8,3 +8,24 @@
 - [ ] NewLogin
 - [ ] Multiverse-Core
 - [ ] Multiverse-Inventories
+
+## Join flow
+
+```
+Bedrock (verified by floodgate) ───────────────┐
+Java, /premium on (verified by Mojang) ────────┼─→ lobby ─→ compass menu ─→ survival
+Java, everyone else ─→ limbo: register/login ──┘
+```
+
+- [x] Limbo world where unauthenticated players wait; nothing works there except `/register`, `/login` and `/premium`
+- [x] `/register` and `/login` send the player to the lobby
+- [x] `/premium`: opt-in from the limbo for unregistered names, or after `/login`. The next join must pass Mojang
+      verification before it is saved
+- [x] Premium players skip the limbo; a client that fails Mojang verification cannot use their name
+- [ ] Bedrock players go straight to the lobby (written, not yet tested with a real Bedrock client)
+- [x] Lobby compass that opens the game mode menu; it cannot be dropped or moved
+- [x] Menu entry for survival: last survival location, or the world spawn on the first visit
+
+Constraints: a single Paper server, no proxy, and no changes to the launcher. Premium verification runs inside
+the plugin with Paper internals, isolated in `PremiumGate`. If an update breaks it, premium players use their
+password until it is fixed.
