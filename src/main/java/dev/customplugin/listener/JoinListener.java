@@ -1,7 +1,7 @@
 package dev.customplugin.listener;
 
 import dev.customplugin.CustomPlugin;
-import net.kyori.adventure.text.minimessage.MiniMessage;
+import dev.customplugin.Text;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -17,9 +17,9 @@ public final class JoinListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        String message = plugin.getConfig().getString("join-message", "");
+        String message = plugin.getConfig().getString("join-message");
         if (!message.isEmpty()) {
-            event.getPlayer().sendMessage(MiniMessage.miniMessage().deserialize(message,
+            event.getPlayer().sendMessage(Text.of(message,
                 Placeholder.unparsed("player", event.getPlayer().getName())));
         }
     }

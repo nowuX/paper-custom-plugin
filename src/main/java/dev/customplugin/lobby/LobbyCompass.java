@@ -58,8 +58,8 @@ public final class LobbyCompass implements Listener {
     }
 
     private void give(PlayerInventory inventory) {
-        int slot = Math.clamp(plugin.getConfig().getInt("compass.slot", 0), 0, 8);
-        ItemStack compass = GameMenu.icon(Material.COMPASS, plugin.getConfig().getString("compass.name", ""),
+        int slot = Math.clamp(plugin.getConfig().getInt("compass.slot"), 0, 8);
+        ItemStack compass = GameMenu.icon(material(), plugin.getConfig().getString("compass.name"),
             plugin.getConfig().getStringList("compass.lore"));
         compass.editPersistentDataContainer(data -> data.set(key, PersistentDataType.BOOLEAN, true));
         ItemStack occupant = inventory.getItem(slot);
@@ -72,6 +72,16 @@ public final class LobbyCompass implements Listener {
         if (keep) {
             inventory.addItem(occupant);
         }
+    }
+
+    private Material material() {
+        String name = plugin.getConfig().getString("compass.material");
+        Material material = Material.matchMaterial(name);
+        if (material == null || !material.isItem() || material.isAir()) {
+            plugin.getSLF4JLogger().warn("'{}' is not valid for compass.material, using a compass", name);
+            return Material.COMPASS;
+        }
+        return material;
     }
 
     private boolean isCompass(ItemStack item) {

@@ -20,13 +20,20 @@ import dev.customplugin.staff.Mutes;
 import dev.customplugin.staff.StaffCommands;
 import dev.customplugin.staff.Vanish;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CustomPlugin extends JavaPlugin {
 
     private final PasswordLogFilter logFilter = new PasswordLogFilter();
+    private Messages messages;
     private AuthService auth;
     private SurvivalReturn survival;
 
@@ -38,18 +45,19 @@ public final class CustomPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        messages = new Messages(this);
         Worlds worlds = new Worlds(this);
         worlds.createLimbo();
         worlds.loadLobby();
         worlds.applyRules();
-        Vanish vanish = new Vanish();
+        Vanish vanish = new Vanish(messages);
         auth = new AuthService(this, worlds, new Accounts(getDataPath().resolve("accounts.yml")), vanish);
         survival = new SurvivalReturn(this, worlds);
 
         logFilter.install();
         auth.enable();
         listen(auth);
-        listen(new LimboGuard(auth, worlds));
+        listen(new LimboGuard(auth, worlds, messages));
         if (getServer().getPluginManager().getPlugin("Multiverse-Inventories") == null) {
             listen(new Inventories(this, worlds));
         } else {
@@ -61,7 +69,7 @@ public final class CustomPlugin extends JavaPlugin {
         LobbyTravel travel = new LobbyTravel(this, worlds, survival);
         listen(travel);
         Mutes mutes = new Mutes(this);
-        StaffCommands staff = new StaffCommands(auth, vanish);
+        StaffCommands staff = new StaffCommands(auth, vanish, messages);
         List.of(mutes, vanish, staff).forEach(this::listen);
         listen(new LobbyCompass(this, worlds, auth, new GameMenu(this, survival)));
         Ranks ranks = Ranks.detect();
@@ -76,8 +84,8 @@ public final class CustomPlugin extends JavaPlugin {
                 + "Remove it to use ours.");
         }
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            event.registrar().register(MainCommand.create(this), "Plugin information and reload");
-            AuthCommands.register(event.registrar(), auth);
+            event.registrar().register(MainCommand.create(this), messages.raw("commands.customplugin"));
+            AuthCommands.register(event.registrar(), auth, messages);
             travel.register(event.registrar());
             mutes.register(event.registrar());
             staff.register(event.registrar());
@@ -91,6 +99,27 @@ public final class CustomPlugin extends JavaPlugin {
             auth.disable();
         }
         logFilter.uninstall();
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    /** Rereads both files, or neither if one is broken. */
+    public void reload(Audience sender) {
+        String reading = "config.yml";
+        try {
+            saveDefaultConfig();
+            new YamlConfiguration().load(new File(getDataFolder(), reading));
+            reading = Messages.FILE;
+            messages.reload();
+        } catch (IOException | InvalidConfigurationException exception) {
+            messages.send(sender, "reload-failed", Placeholder.unparsed("file", reading),
+                Placeholder.unparsed("error", String.valueOf(exception.getMessage())));
+            return;
+        }
+        reloadConfig();
+        messages.send(sender, "reloaded");
     }
 
     private void listen(Listener listener) {

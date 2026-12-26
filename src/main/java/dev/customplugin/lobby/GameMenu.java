@@ -46,10 +46,10 @@ public final class GameMenu implements Listener {
     }
 
     public void open(Player player) {
-        View view = new View(plugin.getConfig().getString("menu.title", ""), plugin.getConfig().getInt("menu.rows", 3));
-        ItemStack filler = icon(Material.BLACK_STAINED_GLASS_PANE, " ", List.of());
-        for (int slot = 0; slot < view.inventory.getSize(); slot++) {
-            view.inventory.setItem(slot, filler);
+        View view = new View(plugin.getConfig().getString("menu.title"), plugin.getConfig().getInt("menu.rows"));
+        Material filler = Material.matchMaterial(plugin.getConfig().getString("menu.filler"));
+        for (int slot = 0; filler != null && filler.isItem() && slot < view.inventory.getSize(); slot++) {
+            view.inventory.setItem(slot, icon(filler, " ", List.of()));
         }
         ConfigurationSection items = plugin.getConfig().getConfigurationSection("menu.items");
         for (String name : items == null ? List.<String>of() : items.getKeys(false)) {

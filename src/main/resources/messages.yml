@@ -1,0 +1,105 @@
+# Everything the plugin tells players. The welcome message, the chat, the tab list and the menu are in config.yml.
+# Text uses MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
+# Applies with /customplugin reload. A message set to "" is not sent, and a missing one uses the original text.
+
+# <version>
+version: "<gold>CustomPlugin <version>"
+reloaded: "<green>Configuración recargada."
+# <file> <error>
+reload-failed: "<red>No se recargó nada, <file> tiene un error: <gray><error>"
+player-offline: "<red>Ese jugador no está conectado."
+
+auth:
+  # Shown in the limbo.
+  ask-login: "<yellow>Inicia sesión con <white>/login <contraseña>"
+  ask-register: "<yellow>Regístrate con <white>/register <contraseña> <contraseña>"
+  ask-premium: "<yellow>¿Compraste Minecraft? Usa <click:run_command:'/premium'><white>/premium</click> y entra sin contraseña"
+  not-yet: "<red>Todavía no puedes hacer eso."
+  logged-in: "<green>Sesión iniciada."
+  wrong-password: "<red>Contraseña incorrecta."
+  no-password-yet: "<red>Aún no tienes contraseña. Usa /register."
+  already-logged-in: "<red>Ya iniciaste sesión."
+  already-registered: "<red>Ya tienes cuenta. Usa /login."
+  write-it-twice: "<red>Escribe la contraseña dos veces, sin espacios."
+  passwords-differ: "<red>Las contraseñas no coinciden."
+  # <min> <max>
+  password-length: "<red>La contraseña debe tener entre <min> y <max> caracteres."
+  password-added: "<green>Contraseña guardada. Seguirás entrando como premium."
+
+# Shown on the disconnection screen.
+kick:
+  timeout: "<red>Se acabó el tiempo para iniciar sesión."
+  too-many-attempts: "<red>Demasiados intentos fallidos."
+  address-blocked: "<red>Demasiados intentos fallidos. Espera unos minutos."
+  # <name> is the name as it was registered.
+  name-case: "<red>Ese nombre está registrado como <name>."
+  already-online: "<red>Ese jugador ya está conectado."
+  premium-unverified: "<red>No se pudo verificar tu cuenta premium."
+  premium-other-owner: "<red>Este nombre pertenece a otra cuenta premium."
+  premium-name-taken: "<red>Alguien acaba de registrar ese nombre."
+  # <minutes>
+  premium-confirm: "<green>Vuelve a entrar para confirmar tu cuenta premium.<newline><gray>Tienes <minutes> minutos. Si no es premium, esa entrada fallará<newline>y luego podrás entrar con contraseña."
+  plugin-reloaded: "<yellow>Vuelve a entrar."
+
+premium:
+  java-only: "<red>Esto es solo para cuentas de Java."
+  login-first: "<red>Primero inicia sesión con /login y luego usa /premium."
+  already-on: "<red>Ya entras como premium. Para volver a la contraseña usa /premium off."
+  unavailable: "<red>La entrada premium no está disponible ahora."
+  not-on: "<red>No tienes activada la entrada premium."
+  password-first: "<red>Primero crea una contraseña con /register, o no podrías volver a entrar."
+  "off": "<yellow>Entrada premium desactivada. La próxima vez usa tu contraseña."
+
+lobby:
+  already-there: "<red>Ya estás en el lobby."
+  already-leaving: "<red>Ya hay un teletransporte en curso."
+  # <seconds>
+  countdown: "<yellow>Teletransporte en <seconds> segundos. No te muevas."
+  cancelled-moved: "<red>Teletransporte cancelado: te has movido."
+  cancelled-damage: "<red>Teletransporte cancelado: has recibido daño."
+  already-in-survival: "<red>Ya estás en survival."
+  returned: "<green>Has regresado a tu última ubicación."
+  returned-to-spawn: "<yellow>No había una ubicación guardada. Has aparecido en survival."
+
+mute:
+  # To the staff member: <player> <time>
+  muted: "<green>Silenciaste a <white><player></white>."
+  muted-for: "<green>Silenciaste a <white><player></white> por <time>."
+  unmuted: "<green><white><player></white> ya puede hablar."
+  not-muted: "<red>Ese jugador no está silenciado."
+  wrong-time: "<red>Escribe el tiempo como 10m, 2h o 1d."
+  # To the muted player: <time>
+  you-are-muted: "<red>Estás silenciado."
+  you-are-muted-for: "<red>Estás silenciado por <time>."
+  you-can-talk: "<green>Ya puedes hablar."
+  # What <time> looks like.
+  minutes: "<amount> min"
+  hours: "<amount> h"
+  days: "<amount> días"
+
+fly:
+  "on": "<green>Vuelo activado."
+  "off": "<yellow>Vuelo desactivado."
+
+vanish:
+  "on": "<green>Ahora eres invisible. Tus mensajes en el chat sí se ven."
+  "off": "<yellow>Vuelves a ser visible."
+
+invsee:
+  yourself: "<red>Ese es tu propio inventario."
+  # <items>
+  wearing: "<gray>Lleva puesto: <items>"
+
+# Shown by /help, without formatting. These need a restart.
+commands:
+  customplugin: "Muestra la versión y recarga la configuración"
+  register: "Crea tu cuenta"
+  login: "Inicia sesión"
+  premium: "Entra sin contraseña con tu cuenta premium"
+  lobby: "Vuelve al lobby"
+  volver: "Vuelve a donde estabas en survival"
+  mute: "Impide que un jugador hable"
+  unmute: "Permite que un jugador vuelva a hablar"
+  fly: "Activa o desactiva el vuelo"
+  vanish: "Te hace invisible para los demás"
+  invsee: "Abre el inventario de un jugador"

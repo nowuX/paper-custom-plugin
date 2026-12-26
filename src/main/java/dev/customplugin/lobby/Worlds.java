@@ -34,8 +34,8 @@ public final class Worlds {
 
     public Worlds(CustomPlugin plugin) {
         this.plugin = plugin;
-        limbo = plugin.getConfig().getString("worlds.limbo", "limbo");
-        lobby = plugin.getConfig().getString("worlds.lobby", "lobby");
+        limbo = plugin.getConfig().getString("worlds.limbo");
+        lobby = plugin.getConfig().getString("worlds.lobby");
         survival = plugin.getConfig().getStringList("worlds.survival");
     }
 
@@ -57,14 +57,23 @@ public final class Worlds {
         NamespacedKey key = NamespacedKey.minecraft(lobby);
         boolean exists = Files.isDirectory(Bukkit.getWorlds().getFirst().getWorldPath()
             .resolveSibling(lobby));
-        World world = WorldCreator.ofKey(key).generator(new VoidGenerator(Material.QUARTZ_BLOCK, 16))
-            .generateStructures(false).createWorld();
+        World world = WorldCreator.ofKey(key).generator(newLobby()).generateStructures(false).createWorld();
         Objects.requireNonNull(world, "Cannot load the lobby world");
         if (!exists) {
-            world.setTime(6000);
+            world.setTime(plugin.getConfig().getInt("worlds.new-lobby.time"));
             world.setGameRule(GameRules.ADVANCE_TIME, false);
             world.setGameRule(GameRules.ADVANCE_WEATHER, false);
         }
+    }
+
+    private VoidGenerator newLobby() {
+        String name = plugin.getConfig().getString("worlds.new-lobby.material");
+        Material floor = Material.matchMaterial(name);
+        if (floor == null || !floor.isBlock() || floor.isAir()) {
+            plugin.getSLF4JLogger().warn("'{}' is not valid for worlds.new-lobby.material, using quartz", name);
+            floor = Material.QUARTZ_BLOCK;
+        }
+        return new VoidGenerator(floor, Math.clamp(plugin.getConfig().getInt("worlds.new-lobby.size"), 1, 16));
     }
 
     public void applyRules() {

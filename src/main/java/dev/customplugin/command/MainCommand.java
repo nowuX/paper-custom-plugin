@@ -5,10 +5,9 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.customplugin.CustomPlugin;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-/** {@code /customplugin} shows the version and {@code /customplugin reload} rereads config.yml. */
+/** {@code /customplugin} shows the version and {@code /customplugin reload} rereads config.yml and messages.yml. */
 public final class MainCommand {
 
     private MainCommand() {
@@ -18,14 +17,12 @@ public final class MainCommand {
         return Commands.literal("customplugin")
             .requires(source -> source.getSender().hasPermission("customplugin.admin"))
             .executes(context -> {
-                context.getSource().getSender().sendMessage(Component.text(
-                    plugin.getName() + " " + plugin.getPluginMeta().getVersion(), NamedTextColor.GOLD));
+                plugin.messages().send(context.getSource().getSender(), "version",
+                    Placeholder.unparsed("version", plugin.getPluginMeta().getVersion()));
                 return Command.SINGLE_SUCCESS;
             })
             .then(Commands.literal("reload").executes(context -> {
-                plugin.reloadConfig();
-                context.getSource().getSender().sendMessage(
-                    Component.text("Configuración recargada.", NamedTextColor.GREEN));
+                plugin.reload(context.getSource().getSender());
                 return Command.SINGLE_SUCCESS;
             }))
             .build();

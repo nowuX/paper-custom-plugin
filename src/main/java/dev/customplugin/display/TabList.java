@@ -1,17 +1,17 @@
 package dev.customplugin.display;
 
 import dev.customplugin.CustomPlugin;
+import dev.customplugin.Text;
 import dev.customplugin.auth.AuthService;
 import dev.customplugin.lobby.Worlds;
 import dev.customplugin.staff.Vanish;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
+import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
@@ -34,8 +34,6 @@ public final class TabList implements Listener {
     private static final int UPDATE_TICKS = 20;
     /** Faster than the rest, so damage shows at once. */
     private static final int STATUS_TICKS = 5;
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final CustomPlugin plugin;
     private final AuthService auth;
@@ -87,18 +85,27 @@ public final class TabList implements Listener {
         TagResolver shared = TagResolver.resolver(
             Placeholder.unparsed("online", String.valueOf(online.size())),
             Placeholder.unparsed("staff", String.valueOf(staff)),
-            Placeholder.unparsed("time", TIME.format(now)),
-            Placeholder.unparsed("date", DATE.format(now)));
+            Placeholder.unparsed("time", format("tab-list.time-format", now)),
+            Placeholder.unparsed("date", format("tab-list.date-format", now)));
         String header = lines("tab-list.header");
         String footer = lines("tab-list.footer");
         for (Player player : Bukkit.getOnlinePlayers()) {
             TagResolver tags = TagResolver.resolver(shared, Placeholder.unparsed("player", player.getName()),
                 Placeholder.unparsed("ping", String.valueOf(player.getPing())));
-            player.sendPlayerListHeaderAndFooter(MiniMessage.miniMessage().deserialize(header, tags),
-                MiniMessage.miniMessage().deserialize(footer, tags));
+            player.sendPlayerListHeaderAndFooter(Text.of(header, tags), Text.of(footer, tags));
         }
         // Those who can vanish still see each other, so everyone keeps an entry.
         updateEntries(listed);
+    }
+
+    /** A wrong pattern is shown as written, which reveals the mistake. */
+    private String format(String path, LocalDateTime time) {
+        String pattern = plugin.getConfig().getString(path);
+        try {
+            return DateTimeFormatter.ofPattern(pattern).format(time);
+        } catch (IllegalArgumentException | DateTimeException exception) {
+            return pattern;
+        }
     }
 
     private String lines(String path) {
@@ -126,13 +133,12 @@ public final class TabList implements Listener {
     }
 
     private void updateStatus(Player player) {
-        Component text = Component.text("Ping: " + player.getPing(), NamedTextColor.GRAY);
-        if (worlds.isSurvival(player.getWorld())) {
-            // Rounded up like the client does, so only a dead player shows 0.
-            int health = (int) Math.ceil(player.getHealth());
-            text = Component.text("❤ " + health + "  ", NamedTextColor.RED).append(text);
-        }
-        NumberFormat format = NumberFormat.fixed(text);
+        String group = worlds.isSurvival(player.getWorld()) ? "survival" : "lobby";
+        // Rounded up like the client does, so only a dead player shows 0.
+        int health = (int) Math.ceil(player.getHealth());
+        NumberFormat format = NumberFormat.fixed(Text.of(plugin.getConfig().getString("tab-list.beside-name." + group),
+            Placeholder.unparsed("health", String.valueOf(health)),
+            Placeholder.unparsed("ping", String.valueOf(player.getPing()))));
         Score score = status.getScore(player.getName());
         if (!score.isScoreSet() || !format.equals(score.numberFormat())) {
             score.setScore(player.getPing());

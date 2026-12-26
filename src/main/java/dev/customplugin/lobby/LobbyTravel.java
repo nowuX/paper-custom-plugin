@@ -1,13 +1,14 @@
 package dev.customplugin.lobby;
 
 import dev.customplugin.CustomPlugin;
-import dev.customplugin.Text;
+import dev.customplugin.Messages;
 import dev.customplugin.command.PlayerCommands;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -27,6 +28,7 @@ public final class LobbyTravel implements Listener {
     private static final double MAX_MOVE_SQUARED = 0.1 * 0.1;
 
     private final CustomPlugin plugin;
+    private final Messages messages;
     private final Worlds worlds;
     private final SurvivalReturn survival;
     private final Map<UUID, Departure> departures = new HashMap<>();
@@ -37,30 +39,32 @@ public final class LobbyTravel implements Listener {
 
     public LobbyTravel(CustomPlugin plugin, Worlds worlds, SurvivalReturn survival) {
         this.plugin = plugin;
+        messages = plugin.messages();
         this.worlds = worlds;
         this.survival = survival;
     }
 
     public void register(Commands commands) {
-        commands.register(PlayerCommands.simple("lobby", this::goToLobby).build(), "Vuelve al lobby");
-        commands.register(PlayerCommands.simple("volver", this::goBack).build(), "Vuelve a donde estabas en survival");
+        commands.register(PlayerCommands.simple("lobby", this::goToLobby).build(), messages.raw("commands.lobby"));
+        commands.register(PlayerCommands.simple("volver", this::goBack).build(),
+            messages.raw("commands.volver"));
     }
 
     private void goToLobby(Player player) {
         if (worlds.isLobby(player.getWorld())) {
-            player.sendMessage(Text.of("<red>Ya estás en el lobby."));
+            messages.send(player, "lobby.already-there");
             return;
         }
         if (departures.containsKey(player.getUniqueId())) {
-            player.sendMessage(Text.of("<red>Ya hay un teletransporte en curso."));
+            messages.send(player, "lobby.already-leaving");
             return;
         }
-        int seconds = plugin.getConfig().getInt("lobby.wait-seconds", 5);
+        int seconds = plugin.getConfig().getInt("lobby.wait-seconds");
         if (seconds <= 0) {
             player.teleportAsync(worlds.lobbySpawn());
             return;
         }
-        player.sendMessage(Text.of("<yellow>Teletransporte en " + seconds + " segundos. No te muevas."));
+        messages.send(player, "lobby.countdown", Placeholder.unparsed("seconds", String.valueOf(seconds)));
         ScheduledTask task = player.getScheduler().runDelayed(plugin, countdown -> {
             departures.remove(player.getUniqueId());
             player.teleportAsync(worlds.lobbySpawn());
@@ -70,20 +74,19 @@ public final class LobbyTravel implements Listener {
 
     private void goBack(Player player) {
         if (worlds.isSurvival(player.getWorld())) {
-            player.sendMessage(Text.of("<red>Ya estás en survival."));
+            messages.send(player, "lobby.already-in-survival");
             return;
         }
         boolean remembered = survival.hasLocation(player);
         survival.send(player);
-        player.sendMessage(Text.of(remembered ? "<green>Has regresado a tu última ubicación."
-            : "<yellow>No había una ubicación guardada. Has aparecido en survival."));
+        messages.send(player, remembered ? "lobby.returned" : "lobby.returned-to-spawn");
     }
 
-    private void cancel(Player player, String reason) {
+    private void cancel(Player player, String message) {
         Departure departure = departures.remove(player.getUniqueId());
         if (departure != null) {
             departure.task().cancel();
-            player.sendMessage(Text.of("<red>Teletransporte cancelado: " + reason));
+            messages.send(player, message);
         }
     }
 
@@ -91,19 +94,19 @@ public final class LobbyTravel implements Listener {
     void onMove(PlayerMoveEvent event) {
         Departure departure = departures.get(event.getPlayer().getUniqueId());
         if (departure != null && departure.start().distanceSquared(event.getTo()) > MAX_MOVE_SQUARED) {
-            cancel(event.getPlayer(), "te has movido.");
+            cancel(event.getPlayer(), "lobby.cancelled-moved");
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     void onTeleport(PlayerTeleportEvent event) {
-        cancel(event.getPlayer(), "te has movido.");
+        cancel(event.getPlayer(), "lobby.cancelled-moved");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     void onDamage(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player player) {
-            cancel(player, "has recibido daño.");
+            cancel(player, "lobby.cancelled-damage");
         }
     }
 

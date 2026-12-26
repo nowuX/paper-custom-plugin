@@ -1,6 +1,6 @@
 package dev.customplugin.staff;
 
-import dev.customplugin.Text;
+import dev.customplugin.Messages;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -23,6 +23,11 @@ public final class Vanish implements Listener {
     private static final Set<String> WHISPERS = Set.of("msg", "tell", "w");
 
     private final Set<UUID> vanished = new HashSet<>();
+    private final Messages messages;
+
+    public Vanish(Messages messages) {
+        this.messages = messages;
+    }
 
     public boolean isVanished(Player player) {
         return vanished.contains(player.getUniqueId());
@@ -40,8 +45,7 @@ public final class Vanish implements Listener {
         }
         // Otherwise the others could not skip the night.
         player.setSleepingIgnored(now);
-        player.sendMessage(Text.of(now ? "<green>Ahora eres invisible. Tus mensajes en el chat sí se ven."
-            : "<yellow>Vuelves a ser visible."));
+        messages.send(player, now ? "vanish.on" : "vanish.off");
     }
 
     /** Items flying towards nobody would give the player away. */
@@ -64,7 +68,7 @@ public final class Vanish implements Listener {
         if (target != null && !target.equals(event.getPlayer()) && hides(target, event.getPlayer())
             && WHISPERS.contains(label.substring(label.indexOf(':') + 1))) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(Text.of("<red>Ese jugador no está conectado."));
+            messages.send(event.getPlayer(), "player-offline");
         }
     }
 

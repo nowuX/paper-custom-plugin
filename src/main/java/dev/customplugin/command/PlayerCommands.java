@@ -4,7 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import dev.customplugin.Text;
+import dev.customplugin.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.Locale;
@@ -33,7 +33,8 @@ public final class PlayerCommands {
     }
 
     /** An online player's name. Players hidden from the sender, such as vanished staff, do not exist for it. */
-    public static RequiredArgumentBuilder<CommandSourceStack, String> target(BiConsumer<CommandSender, Player> action) {
+    public static RequiredArgumentBuilder<CommandSourceStack, String> target(Messages messages,
+                                                                              BiConsumer<CommandSender, Player> action) {
         return Commands.argument("player", StringArgumentType.word())
             .suggests((context, builder) -> {
                 Bukkit.getOnlinePlayers().stream()
@@ -47,7 +48,7 @@ public final class PlayerCommands {
                 CommandSender sender = context.getSource().getSender();
                 Player player = Bukkit.getPlayerExact(StringArgumentType.getString(context, "player"));
                 if (player == null || !visible(sender, player)) {
-                    sender.sendMessage(Text.of("<red>Ese jugador no está conectado."));
+                    messages.send(sender, "player-offline");
                 } else {
                     action.accept(sender, player);
                 }

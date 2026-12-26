@@ -1,10 +1,11 @@
 # Text uses MiniMessage: https://docs.papermc.io/adventure/minimessage/format/
-# Everything except "worlds" applies with /customplugin reload.
+# Everything except "worlds" applies with /customplugin reload. A missing line uses its original value.
+# The replies to commands and to logging in are in messages.yml.
 
-# Sent to each player on join. Leave empty to disable. <player> is the player's name.
+# Sent to each player on join. Use "" for none. <player> is the player's name.
 join-message: "<green>Bienvenido, <player>."
 
-# Tags: <rank> (with its own space after it) <player> <message>. Leave empty for the vanilla format.
+# Tags: <rank> (with its own space after it) <player> <message>. Use "" for the vanilla format.
 chat-format: "<rank><player><gray>: <white><message>"
 
 # The list shown while holding Tab. Ranks come from LuckPerms.
@@ -12,9 +13,16 @@ chat-format: "<rank><player><gray>: <white><message>"
 tab-list:
   # LuckPerms groups counted by <staff>.
   staff-groups: [admin]
+  # What <time> and <date> look like.
+  time-format: "HH:mm"
+  date-format: "dd/MM/yyyy"
+  # At the right of each name, depending on where that player is. Tags: <health> <ping>
+  beside-name:
+    lobby: "<gray>Ping: <ping>"
+    survival: "<red>❤ <health>  <gray>Ping: <ping>"
   header:
     - "<gradient:#FFFFFF:#FFFF00><st>                                                </st></gradient>"
-    - "<dark_aqua><bold>RicardoOnlyMaths"
+    - "<dark_aqua><bold>Mi servidor"
     - "<gray><bold>» Bienvenido <dark_aqua><player></dark_aqua>! «"
     - "<gray>Jugadores en línea: <white><online>"
     - "<gold>Administradores en línea: <yellow><staff>"
@@ -23,15 +31,18 @@ tab-list:
     - ""
     - "<gray>Hora <aqua><time></aqua>  Fecha <aqua><date>"
     - "<dark_green>Ping: <ping>"
-    - ""
-    - "<gray>Servidor de discord: https://discord.gg/xPkjdGNhkh"
     - "<gradient:#FFFFFF:#FFFF00><st>                                                </st></gradient>"
 
 worlds:
   # Where players wait until they log in. Created as an empty world if it does not exist.
   limbo: limbo
-  # Loaded on startup. If it does not exist, a 16x16 quartz platform is created.
+  # Loaded on startup. If it does not exist, a platform is created.
   lobby: lobby
+  # Only used to create that platform. Size is 1 to 16 blocks per side. The time stays still, and 6000 is noon.
+  new-lobby:
+    material: QUARTZ_BLOCK
+    size: 16
+    time: 6000
   # The first one is where new players start. These worlds share one inventory, separate from the lobby's.
   survival: [overworld, the_nether, the_end]
   # Applied on startup. The game mode is set when a player joins or moves between the lobby and survival.
@@ -48,6 +59,13 @@ worlds:
 auth:
   timeout-seconds: 60
   min-password-length: 6
+  # Wrong passwords before being kicked.
+  attempts-per-connection: 3
+  # Wrong passwords from one address before it is blocked, and for how long.
+  attempts-per-address: 12
+  address-block-minutes: 5
+  # Time to come back after /premium.
+  premium-confirm-minutes: 5
 
 lobby:
   # How long a player must stand still after /lobby. 0 teleports at once.
@@ -56,6 +74,7 @@ lobby:
 compass:
   # Hotbar slot, 0 to 8.
   slot: 0
+  material: COMPASS
   name: "<aqua><bold>Selector de modalidades"
   lore:
     - "<gray>Clic derecho para abrir el menú"
@@ -63,6 +82,8 @@ compass:
 menu:
   title: "<dark_gray>✦ <gold>SELECTOR DE MODALIDADES <dark_gray>✦"
   rows: 3
+  # Fills the empty slots. Use "" for none.
+  filler: BLACK_STAINED_GLASS_PANE
   items:
     survival:
       slot: 11

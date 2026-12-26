@@ -1,6 +1,6 @@
 package dev.customplugin.auth;
 
-import dev.customplugin.Text;
+import dev.customplugin.Messages;
 import dev.customplugin.lobby.Worlds;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.util.Locale;
@@ -35,10 +35,12 @@ public final class LimboGuard implements Listener {
 
     private final AuthService auth;
     private final Worlds worlds;
+    private final Messages messages;
 
-    public LimboGuard(AuthService auth, Worlds worlds) {
+    public LimboGuard(AuthService auth, Worlds worlds, Messages messages) {
         this.auth = auth;
         this.worlds = worlds;
+        this.messages = messages;
     }
 
     private void block(Entity entity, Cancellable event) {
@@ -50,7 +52,7 @@ public final class LimboGuard implements Listener {
     private void blockAndExplain(Player player, Cancellable event) {
         block(player, event);
         if (!auth.isAuthenticated(player)) {
-            player.sendMessage(Text.of("<red>Todavía no puedes hacer eso."));
+            messages.send(player, "auth.not-yet");
             auth.prompt(player);
         }
     }

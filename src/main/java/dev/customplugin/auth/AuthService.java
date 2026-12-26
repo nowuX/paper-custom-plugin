@@ -2,7 +2,7 @@ package dev.customplugin.auth;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import dev.customplugin.CustomPlugin;
-import dev.customplugin.Text;
+import dev.customplugin.Messages;
 import dev.customplugin.auth.Accounts.Account;
 import dev.customplugin.lobby.Worlds;
 import dev.customplugin.staff.Vanish;
@@ -17,6 +17,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -32,13 +35,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
  */
 public final class AuthService implements Listener {
 
-    private static final int ATTEMPTS_PER_CONNECTION = 3;
-    private static final int FAILURES_PER_ADDRESS = 12;
-    private static final Duration ADDRESS_BLOCK = Duration.ofMinutes(5);
-    private static final Duration PREMIUM_WINDOW = Duration.ofMinutes(5);
     private static final int MAX_PASSWORD_LENGTH = 64;
 
     private final CustomPlugin plugin;
+    private final Messages messages;
     private final Worlds worlds;
     private final Accounts accounts;
     private final Vanish vanish;
@@ -70,14 +70,11 @@ public final class AuthService implements Listener {
     }
 
     private record Failures(int count, Instant last) {
-
-        boolean expired() {
-            return last.plus(ADDRESS_BLOCK).isBefore(Instant.now());
-        }
     }
 
     public AuthService(CustomPlugin plugin, Worlds worlds, Accounts accounts, Vanish vanish) {
         this.plugin = plugin;
+        messages = plugin.messages();
         this.worlds = worlds;
         this.accounts = accounts;
         this.vanish = vanish;
@@ -86,7 +83,7 @@ public final class AuthService implements Listener {
 
     public void enable() {
         // Only possible after a plugin reload, when nobody's login state is known.
-        Bukkit.getOnlinePlayers().forEach(player -> player.kick(Text.of("<yellow>Vuelve a entrar.")));
+        Bukkit.getOnlinePlayers().forEach(player -> player.kick(messages.get("kick.plugin-reloaded")));
         if (passwordsNeeded) {
             gate.install();
         }
@@ -127,52 +124,52 @@ public final class AuthService implements Listener {
         String name = event.getName();
         UUID offlineId = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
         verified.remove(offlineId);
-        String rejection = event.getUniqueId().equals(offlineId)
+        Component rejection = event.getUniqueId().equals(offlineId)
             ? checkOffline(event, name) : checkPremium(event, name, offlineId);
         if (rejection != null) {
-            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Text.of("<red>" + rejection));
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, rejection);
         }
     }
 
-    private String checkOffline(AsyncPlayerPreLoginEvent event, String name) {
+    private Component checkOffline(AsyncPlayerPreLoginEvent event, String name) {
         Account account = accounts.find(name);
         if (account != null && !account.name().equals(name)) {
-            return "Ese nombre está registrado como " + account.name() + ".";
+            return messages.get("kick.name-case", Placeholder.unparsed("name", account.name()));
         }
         if (account != null && account.premium() != null && (gate.isActive() || account.hash() == null)) {
-            return "No se pudo verificar tu cuenta premium.";
+            return messages.get("kick.premium-unverified");
         }
         if (blocked(event.getAddress())) {
-            return "Demasiados intentos fallidos. Espera unos minutos.";
+            return messages.get("kick.address-blocked");
         }
         // The server kicks the older connection, so without this anyone could throw a player out by name.
         Player online = Bukkit.getPlayerExact(name);
         if (online != null && !event.getAddress().equals(address(online))) {
-            return "Ese jugador ya está conectado.";
+            return messages.get("kick.already-online");
         }
         return null;
     }
 
     /** The server is in offline mode, so any other id was issued by the Mojang login that the gate started. */
-    private String checkPremium(AsyncPlayerPreLoginEvent event, String name, UUID offlineId) {
+    private Component checkPremium(AsyncPlayerPreLoginEvent event, String name, UUID offlineId) {
         Account account = accounts.find(name);
         UUID mojangId = event.getUniqueId();
         if (account != null && !account.name().equals(name)) {
-            return "Ese nombre está registrado como " + account.name() + ".";
+            return messages.get("kick.name-case", Placeholder.unparsed("name", account.name()));
         }
         if (account != null && account.premium() != null) {
             if (!account.premium().equals(mojangId)) {
-                return "Este nombre pertenece a otra cuenta premium.";
+                return messages.get("kick.premium-other-owner");
             }
         } else {
             PremiumRequest request = confirmingPremium.remove(Accounts.id(name));
             if (request == null || !request.validFor(event.getAddress(), account)) {
-                return "No se pudo verificar tu cuenta premium.";
+                return messages.get("kick.premium-unverified");
             }
             if (account != null) {
                 accounts.setPremium(name, mojangId);
             } else if (!accounts.createPremium(name, mojangId)) {
-                return "Alguien acaba de registrar ese nombre.";
+                return messages.get("kick.premium-name-taken");
             }
         }
         // The offline id owns the player's inventory, rank and location, so it must not change.
@@ -201,10 +198,10 @@ public final class AuthService implements Listener {
             return;
         }
         prompt(player);
-        long timeout = Math.max(10, plugin.getConfig().getInt("auth.timeout-seconds", 60)) * 20L;
+        long timeout = Math.max(10, setting("timeout-seconds")) * 20L;
         player.getScheduler().runDelayed(plugin, task -> {
             if (!isAuthenticated(player)) {
-                player.kick(Text.of("<red>Se acabó el tiempo para iniciar sesión."));
+                player.kick(messages.get("kick.timeout"));
             }
         }, null, timeout);
     }
@@ -230,13 +227,12 @@ public final class AuthService implements Listener {
     /** Tells a player in the limbo what to do next. */
     void prompt(Player player) {
         if (accounts.find(player.getName()) != null) {
-            player.sendMessage(Text.of("<yellow>Inicia sesión con <white>/login \\<contraseña>"));
+            messages.send(player, "auth.ask-login");
             return;
         }
-        player.sendMessage(Text.of("<yellow>Regístrate con <white>/register \\<contraseña> \\<contraseña>"));
+        messages.send(player, "auth.ask-register");
         if (gate.isActive()) {
-            player.sendMessage(Text.of("<yellow>¿Compraste Minecraft? Usa <click:run_command:'/premium'>"
-                + "<white>/premium</click> y entra sin contraseña"));
+            messages.send(player, "auth.ask-premium");
         }
     }
 
@@ -253,37 +249,37 @@ public final class AuthService implements Listener {
     void register(Player player, String input) {
         String name = player.getName();
         String[] parts = input.split("\\s+");
-        int minimum = plugin.getConfig().getInt("auth.min-password-length", 6);
+        int minimum = setting("min-password-length");
         Account account = accounts.find(name);
         boolean addsPassword = isAuthenticated(player) && account != null && account.hash() == null;
         if (isAuthenticated(player) && !addsPassword) {
-            fail(player, "Ya iniciaste sesión.");
+            messages.send(player, "auth.already-logged-in");
         } else if (account != null && !addsPassword) {
-            fail(player, "Ya tienes cuenta. Usa /login.");
+            messages.send(player, "auth.already-registered");
         } else if (parts.length != 2) {
-            fail(player, "Escribe la contraseña dos veces, sin espacios.");
+            messages.send(player, "auth.write-it-twice");
         } else if (!parts[0].equals(parts[1])) {
-            fail(player, "Las contraseñas no coinciden.");
+            messages.send(player, "auth.passwords-differ");
         } else if (parts[0].length() < minimum || parts[0].length() > MAX_PASSWORD_LENGTH) {
-            fail(player, "La contraseña debe tener entre " + minimum + " y " + MAX_PASSWORD_LENGTH + " caracteres.");
+            messages.send(player, "auth.password-length", number("min", minimum), number("max", MAX_PASSWORD_LENGTH));
         } else if (addsPassword) {
             check(player, () -> {
                 accounts.setPassword(name, Passwords.hash(parts[0]));
                 return true;
-            }, () -> player.sendMessage(Text.of("<green>Contraseña guardada. Seguirás entrando como premium.")),
+            }, () -> messages.send(player, "auth.password-added"),
                 () -> { });
         } else {
             check(player, () -> accounts.create(name, Passwords.hash(parts[0])), () -> enterLobby(player),
-                () -> fail(player, "Ya tienes cuenta. Usa /login."));
+                () -> messages.send(player, "auth.already-registered"));
         }
     }
 
     void login(Player player, String password) {
         Account account = accounts.find(player.getName());
         if (isAuthenticated(player)) {
-            fail(player, "Ya iniciaste sesión.");
+            messages.send(player, "auth.already-logged-in");
         } else if (account == null || account.hash() == null) {
-            fail(player, "Aún no tienes contraseña. Usa /register.");
+            messages.send(player, "auth.no-password-yet");
         } else if (password.length() > MAX_PASSWORD_LENGTH) {
             onWrongPassword(player);
         } else {
@@ -320,24 +316,29 @@ public final class AuthService implements Listener {
 
     private void onWrongPassword(Player player) {
         InetAddress address = address(player);
-        failures.values().removeIf(Failures::expired);
+        failures.values().removeIf(this::expired);
         failures.merge(address, new Failures(1, Instant.now()), (old, one) -> new Failures(old.count() + 1, one.last()));
-        if (attempts.merge(player.getUniqueId(), 1, Integer::sum) >= ATTEMPTS_PER_CONNECTION || blocked(address)) {
-            player.kick(Text.of("<red>Demasiados intentos fallidos."));
+        if (attempts.merge(player.getUniqueId(), 1, Integer::sum) >= setting("attempts-per-connection")
+            || blocked(address)) {
+            player.kick(messages.get("kick.too-many-attempts"));
         } else {
-            fail(player, "Contraseña incorrecta.");
+            messages.send(player, "auth.wrong-password");
         }
     }
 
     private boolean blocked(InetAddress address) {
         Failures record = failures.get(address);
-        return record != null && !record.expired() && record.count() >= FAILURES_PER_ADDRESS;
+        return record != null && !expired(record) && record.count() >= setting("attempts-per-address");
+    }
+
+    private boolean expired(Failures record) {
+        return record.last().plus(Duration.ofMinutes(setting("address-block-minutes"))).isBefore(Instant.now());
     }
 
     private void enterLobby(Player player) {
         authenticated.add(player.getUniqueId());
         refreshVisibility(player);
-        player.sendMessage(Text.of("<green>Sesión iniciada."));
+        messages.send(player, "auth.logged-in");
         player.teleportAsync(worlds.lobbySpawn());
     }
 
@@ -345,32 +346,32 @@ public final class AuthService implements Listener {
     void enablePremium(Player player) {
         Account account = accounts.find(player.getName());
         if (account == null && isAuthenticated(player)) {
-            fail(player, "Esto es solo para cuentas de Java.");
+            messages.send(player, "premium.java-only");
         } else if (account != null && !isAuthenticated(player)) {
-            fail(player, "Primero inicia sesión con /login y luego usa /premium.");
+            messages.send(player, "premium.login-first");
         } else if (account != null && account.premium() != null) {
-            fail(player, "Ya entras como premium. Para volver a la contraseña usa /premium off.");
+            messages.send(player, "premium.already-on");
         } else if (!gate.isActive()) {
-            fail(player, "La entrada premium no está disponible ahora.");
+            messages.send(player, "premium.unavailable");
         } else {
+            int minutes = setting("premium-confirm-minutes");
             premiumRequests.values().removeIf(request -> request.expires().isBefore(Instant.now()));
             premiumRequests.put(Accounts.id(player.getName()),
-                new PremiumRequest(address(player), Instant.now().plus(PREMIUM_WINDOW), account != null));
-            player.kick(Text.of("<green>Vuelve a entrar para confirmar tu cuenta premium."
-                + "<newline><gray>Tienes 5 minutos. Si no es premium, esa entrada fallará"
-                + "<newline>y luego podrás entrar con contraseña."));
+                new PremiumRequest(address(player), Instant.now().plus(Duration.ofMinutes(minutes)),
+                    account != null));
+            player.kick(messages.get("kick.premium-confirm", number("minutes", minutes)));
         }
     }
 
     void disablePremium(Player player) {
         Account account = accounts.find(player.getName());
         if (!isAuthenticated(player) || account == null || account.premium() == null) {
-            fail(player, "No tienes activada la entrada premium.");
+            messages.send(player, "premium.not-on");
         } else if (account.hash() == null) {
-            fail(player, "Primero crea una contraseña con /register, o no podrías volver a entrar.");
+            messages.send(player, "premium.password-first");
         } else {
             accounts.setPremium(player.getName(), null);
-            player.sendMessage(Text.of("<yellow>Entrada premium desactivada. La próxima vez usa tu contraseña."));
+            messages.send(player, "premium.off");
         }
     }
 
@@ -378,7 +379,12 @@ public final class AuthService implements Listener {
         return player.getAddress().getAddress();
     }
 
-    private static void fail(Player player, String message) {
-        player.sendMessage(Text.of("<red>" + message));
+    /** A number from the auth section. Zero or less would lock everyone out. */
+    private int setting(String name) {
+        return Math.max(1, plugin.getConfig().getInt("auth." + name));
+    }
+
+    private static TagResolver number(String tag, int value) {
+        return Placeholder.unparsed(tag, String.valueOf(value));
     }
 }
