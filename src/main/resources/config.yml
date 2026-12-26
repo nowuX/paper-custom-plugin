@@ -45,6 +45,12 @@ worlds:
     time: 6000
   # The first one is where new players start. These worlds share one inventory, separate from the lobby's.
   survival: [overworld, the_nether, the_end]
+  # How many blocks each survival world reaches from 0 0 in every direction. 0 leaves the border as it is.
+  # One block in the nether is eight in the overworld, so 2500 there matches 20000.
+  borders:
+    overworld: 20000
+    the_nether: 2500
+    the_end: 20000
   # Applied on startup. The game mode is set when a player joins or moves between the lobby and survival.
   rules:
     lobby:

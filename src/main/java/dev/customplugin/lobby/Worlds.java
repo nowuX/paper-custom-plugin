@@ -14,6 +14,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.WorldBorder;
 import org.bukkit.WorldCreator;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
@@ -81,6 +82,19 @@ public final class Worlds {
             if (isLobby(world) || isSurvival(world)) {
                 world.setDifficulty(rule(world, "difficulty", Difficulty.class));
                 world.setGameRule(GameRules.PVP, plugin.getConfig().getBoolean(rulePath(world, "pvp")));
+            }
+        }
+    }
+
+    /** Survival worlds end this many blocks away from 0 0 in each direction. */
+    public void applyBorders() {
+        for (String name : survival) {
+            World world = find(name);
+            double distance = plugin.getConfig().getDouble("worlds.borders." + name);
+            if (world != null && distance > 0) {
+                WorldBorder border = world.getWorldBorder();
+                border.setCenter(0, 0);
+                border.setSize(Math.clamp(distance * 2, 1, border.getMaxSize()));
             }
         }
     }

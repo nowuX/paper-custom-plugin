@@ -50,6 +50,7 @@ public final class CustomPlugin extends JavaPlugin {
         worlds.createLimbo();
         worlds.loadLobby();
         worlds.applyRules();
+        worlds.applyBorders();
         Vanish vanish = new Vanish(messages);
         auth = new AuthService(this, worlds, new Accounts(getDataPath().resolve("accounts.yml")), vanish);
         survival = new SurvivalReturn(this, worlds);

@@ -55,9 +55,13 @@ public final class SurvivalReturn implements Listener {
         String[] parts = stored.split(";");
         NamespacedKey name = NamespacedKey.fromString(parts[0]);
         World world = name == null ? null : Bukkit.getWorld(name);
-        return world == null ? worlds.survivalSpawn() : new Location(world, Double.parseDouble(parts[1]),
-            Double.parseDouble(parts[2]), Double.parseDouble(parts[3]), Float.parseFloat(parts[4]),
-            Float.parseFloat(parts[5]));
+        if (world == null) {
+            return worlds.survivalSpawn();
+        }
+        Location location = new Location(world, Double.parseDouble(parts[1]), Double.parseDouble(parts[2]),
+            Double.parseDouble(parts[3]), Float.parseFloat(parts[4]), Float.parseFloat(parts[5]));
+        // The border may be smaller now than when the player left, and it kills those outside.
+        return world.getWorldBorder().isInside(location) ? location : worlds.survivalSpawn();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
