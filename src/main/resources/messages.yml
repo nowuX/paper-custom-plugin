@@ -61,6 +61,13 @@ lobby:
   returned: "<green>Has regresado a tu última ubicación."
   returned-to-spawn: "<yellow>No había una ubicación guardada. Has aparecido en survival."
 
+# Shown to players in survival.
+ground-items:
+  # <seconds>
+  warning: "<yellow>Los objetos tirados en el suelo se eliminarán en <seconds> segundos."
+  # <amount>
+  removed: "<green>Se eliminaron <amount> objetos del suelo."
+
 mute:
   # To the staff member: <player> <time>
   muted: "<green>Silenciaste a <white><player></white>."

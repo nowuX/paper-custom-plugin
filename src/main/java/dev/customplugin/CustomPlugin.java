@@ -19,6 +19,7 @@ import dev.customplugin.lobby.Worlds;
 import dev.customplugin.staff.Mutes;
 import dev.customplugin.staff.StaffCommands;
 import dev.customplugin.staff.Vanish;
+import dev.customplugin.survival.GroundItems;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.File;
 import java.io.IOException;
@@ -67,6 +68,7 @@ public final class CustomPlugin extends JavaPlugin {
         }
         listen(new JoinListener(this));
         listen(survival);
+        new GroundItems(this, worlds);
         LobbyTravel travel = new LobbyTravel(this, worlds, survival);
         listen(travel);
         Mutes mutes = new Mutes(this);

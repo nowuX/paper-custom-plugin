@@ -28,6 +28,7 @@ Java, everyone else ─→ limbo: register/login ──┘
 - [x] `/lobby` with a 5 second wait that moving or taking damage cancels, and `/volver` back to survival
 - [x] Falling off the lobby returns the player to its spawn
 - [x] Survival ends 20000 blocks from 0 0 in every direction (2500 in the nether)
+- [x] Items on the ground in survival are removed every 10 minutes, with warnings 60 and 10 seconds before
 - [x] The plugin loads the lobby, applies the rules of each world, and keeps lobby and survival inventories apart
 
 Constraints: a single Paper server, no proxy, and no changes to the launcher. Premium verification runs inside

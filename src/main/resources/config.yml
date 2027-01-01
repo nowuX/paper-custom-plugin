@@ -77,6 +77,13 @@ lobby:
   # How long a player must stand still after /lobby. 0 teleports at once.
   wait-seconds: 5
 
+# Removes what is lying on the ground in the survival worlds, so it does not pile up and slow the server down.
+ground-items:
+  # 0 turns it off. Minecraft already removes each item after 5 minutes.
+  every-minutes: 10
+  # Seconds left when players in survival are warned. Items dropped after the first warning are not removed.
+  warn-seconds: [60, 10]
+
 compass:
   # Hotbar slot, 0 to 8.
   slot: 0
